@@ -1,0 +1,6 @@
+# Exemple de fichier terraform.tfvars
+# Copiez ce fichier vers terraform.tfvars et remplissez les valeurs
+
+db_username = "medusa"
+db_password = "VOTRE_MOT_DE_PASSE_SECURISE_ICI"
+

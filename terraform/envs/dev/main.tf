@@ -17,9 +17,18 @@ module "security" {
   project_name = "greenleaf"
   vpc_id       = module.network.vpc_id
 }
+module "storage" {
+  source = "../../modules/storage"
+
+  project_name = "greenleaf"
+  environment  = "dev"
+}
+
 module "iam" {
   source = "../../modules/iam"
-  project_name = "greenleaf"
+  
+  project_name         = "greenleaf"
+  s3_medusa_policy_arn = module.storage.s3_policy_arn
 }
 module "alb" {
   source = "../../modules/alb"
@@ -32,12 +41,34 @@ module "alb" {
 module "compute" {
   source = "../../modules/compute"
 
-  project_name            = "greenleaf"
-  vpc_id                  = module.network.vpc_id
-  private_subnet_ids      = module.network.private_subnet_ids
-  app_sg_id               = module.security.app_sg_id
-  instance_profile_name   = module.iam.instance_profile_name
-  target_group_arn        = module.alb.target_group_arn
-  instance_type           = "t3.micro"
+  project_name          = "greenleaf"
+  private_subnet_ids    = module.network.private_subnet_ids
+  app_sg_id             = module.security.app_sg_id
+  instance_profile_name = module.iam.instance_profile_name
+  target_group_arn      = module.alb.target_group_arn
+  instance_type         = "t3.micro"
 }
 
+module "data" {
+  source = "../../modules/data"
+
+  project_name        = "greenleaf"
+  private_subnet_ids  = module.network.private_subnet_ids
+
+  db_sg_id            = module.security.db_sg_id
+  redis_sg_id         = module.security.redis_sg_id
+
+  db_username         = var.db_username
+  db_password         = var.db_password
+}
+
+module "monitoring" {
+  source = "../../modules/monitoring"
+
+  project_name     = "greenleaf"
+  alb_arn          = module.alb.alb_arn
+  target_group_arn = module.alb.target_group_arn
+  asg_name         = module.compute.asg_name
+  rds_instance_id  = module.data.db_instance_id
+  aws_region       = "eu-west-1"
+}
